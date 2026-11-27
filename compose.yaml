@@ -1,0 +1,17 @@
+services:
+  radicle:
+    build: .
+    image: radicle-local:dev
+    container_name: Radicle
+    restart: unless-stopped
+    environment:
+      RAD_ALIAS: ftEDV-Seed
+      RAD_SEEDING_POLICY: block
+      RAD_WEB_HOST: ${RAD_WEB_HOST:-localhost}
+      RAD_WEB_PORT: ${RAD_WEB_PORT:-8080}
+      RAD_EXTERNAL_ADDRESS: ${RAD_EXTERNAL_ADDRESS:-}
+    ports:
+      - '8776:8776/tcp'
+      - '${RAD_WEB_PORT:-8080}:8080/tcp'
+    volumes:
+      - /mnt/user/appdata/radicle:/data

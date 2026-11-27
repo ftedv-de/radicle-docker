@@ -1,0 +1,16 @@
+<?xml version="1.0"?>
+<Container version="2">
+  <Name>Radicle</Name><Repository>ghcr.io/ftedv-de/radicle:latest</Repository><Network>bridge</Network><Shell>sh</Shell><Privileged>false</Privileged>
+  <Overview>Radicle Node, HTTP daemon and Explorer in one container.</Overview><WebUI>http://[IP]:[PORT:8080]/</WebUI>
+  <Config Name="Data" Target="/data" Default="/mnt/user/appdata/radicle" Mode="rw" Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/radicle</Config>
+  <Config Name="P2P" Target="8776" Default="8776" Mode="tcp" Type="Port" Display="always" Required="true" Mask="false">8776</Config>
+  <Config Name="Web" Target="8080" Default="8080" Mode="tcp" Type="Port" Display="always" Required="true" Mask="false">8080</Config>
+  <Config Name="Alias" Target="RAD_ALIAS" Default="ftEDV-Seed" Type="Variable" Display="always" Required="true" Mask="false">ftEDV-Seed</Config>
+  <Config Name="Seeding policy" Target="RAD_SEEDING_POLICY" Default="block" Type="Variable" Display="always" Required="true" Mask="false">block</Config>
+  <Config Name="External P2P address" Target="RAD_EXTERNAL_ADDRESS" Default="" Type="Variable" Display="always" Required="false" Mask="false"/>
+  <Config Name="Web hostname or IP" Target="RAD_WEB_HOST" Default="" Type="Variable" Display="always" Required="true" Mask="false"/>
+  <Config Name="Web host port" Target="RAD_WEB_PORT" Default="8080" Type="Variable" Display="always" Required="true" Mask="false">8080</Config>
+  <Config Name="Web scheme" Target="RAD_WEB_SCHEME" Default="http" Type="Variable" Display="advanced" Required="true" Mask="false">http</Config>
+  <Config Name="Enable HTTPd" Target="ENABLE_HTTPD" Default="true" Type="Variable" Display="advanced" Required="true" Mask="false">true</Config>
+  <Config Name="Enable Explorer" Target="ENABLE_EXPLORER" Default="true" Type="Variable" Display="advanced" Required="true" Mask="false">true</Config>
+</Container>

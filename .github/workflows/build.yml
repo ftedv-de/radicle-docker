@@ -1,0 +1,34 @@
+name: Build and smoke test
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+  packages: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: docker build -t radicle-test .
+      - name: Smoke test
+        run: |
+          docker run -d --name radicle-test -p 127.0.0.1:8080:8080 -e RAD_WEB_HOST=localhost radicle-test
+          trap 'docker logs radicle-test; docker rm -f radicle-test' EXIT
+          for i in $(seq 1 60); do
+            if docker exec radicle-test rad node status && curl -fsS http://localhost:8080/api/v1 && curl -fsS http://localhost:8080/config.json && curl -fsS http://localhost:8080/ >/dev/null; then exit 0; fi
+            sleep 2
+          done
+          exit 1
+      - name: Publish tested image
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          image=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/radicle
+          printf '%s' "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker tag radicle-test "$image:latest"
+          docker tag radicle-test "$image:sha-$GITHUB_SHA"
+          docker push "$image:sha-$GITHUB_SHA"
+          docker push "$image:latest"
