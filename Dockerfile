@@ -8,7 +8,7 @@ RUN VITE_RUNTIME_CONFIG=true npm run build -w explorer
 
 FROM debian:trixie-slim
 ARG RADICLE_VERSION=1.10.3-1
-ARG HTTPD_VERSION=0.29.0-1
+ARG HTTPD_VERSION=0.31.0-1
 ENV DEBIAN_FRONTEND=noninteractive
 # Prevent package post-install scripts from starting services during the build.
 RUN printf '#!/bin/sh\nexit 101\n' > /usr/sbin/policy-rc.d && chmod +x /usr/sbin/policy-rc.d \
