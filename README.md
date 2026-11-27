@@ -1,6 +1,6 @@
 # Radicle All-in-One (Entwurf)
 
-Unofficial packaging of official Radicle binaries and Explorer source. Node 1.10.3, HTTPd 0.30.0. Explorer currently uses master (recorded in /opt/explorer-revision); pin EXPLORER_REF to a tested commit before production. No Docker build was possible in the authoring environment. CI smoke test gates publication but does not test browser compatibility or peer replication.
+Unofficial packaging of official Radicle APT packages and Explorer source. Node/CLI 1.10.3-1, HTTPd 0.29.0-1. Debian trixie is used for runtime. The build bootstraps trust using the keyring package downloaded over HTTPS from the official Radicle website, then uses APT's signed repository metadata to authenticate packages. No unsigned package overrides or SSH release archive downloads are used. Build arguments RADICLE_VERSION and HTTPD_VERSION pin Debian package versions; change them together with compatibility testing. Explorer currently uses master (recorded in /opt/explorer-revision); pin EXPLORER_REF to a tested commit before production. No Docker build was possible in the authoring environment. CI smoke test gates publication but does not test browser compatibility or peer replication.
 
 ## Local test on Unraid
 
@@ -18,5 +18,7 @@ Open http://YOUR_UNRAID_IP:8080; choose your node in Explorer. Set RAD_WEB_PORT 
 ## GitHub
 
 Workflow builds and smoke-tests amd64 before pushing latest and commit tags to GHCR. Set package visibility to public if desired for unauthenticated Unraid pulls. Import unraid/radicle.xml only after a successful publication. For local builds use radicle-local:dev instead.
+
+APT documentation: https://radicle.dev/download
 
 Sources: https://radicle.dev/download ; https://radicle.dev/guides/seeder ; https://github.com/radicle-dev/radicle-gui

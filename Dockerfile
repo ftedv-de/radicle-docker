@@ -6,17 +6,27 @@ WORKDIR /src
 RUN npm ci -w explorer
 RUN VITE_RUNTIME_CONFIG=true npm run build -w explorer
 
-FROM debian:stable-slim AS binaries
-ARG TARGETARCH
-ARG RADICLE_VERSION=1.10.3
-ARG HTTPD_VERSION=0.30.0
-RUN apt-get update && apt-get install -y --no-install-recommends curl ca-certificates openssh-client xz-utils && rm -rf /var/lib/apt/lists/*
-COPY fetch.sh /fetch.sh
-RUN /fetch.sh "$TARGETARCH" "$RADICLE_VERSION" "$HTTPD_VERSION"
-
-FROM debian:stable-slim
-RUN apt-get update && apt-get install -y --no-install-recommends git ca-certificates openssh-client nginx supervisor jq curl tini && rm -rf /var/lib/apt/lists/* && groupadd -g 1000 radicle && useradd -u 1000 -g 1000 -m radicle && mkdir -p /data /run/radicle && chown radicle:radicle /data /run/radicle
-COPY --from=binaries /out/bin/ /usr/local/bin/
+FROM debian:trixie-slim
+ARG RADICLE_VERSION=1.10.3-1
+ARG HTTPD_VERSION=0.29.0-1
+ENV DEBIAN_FRONTEND=noninteractive
+# Prevent package post-install scripts from starting services during the build.
+RUN printf '#!/bin/sh\nexit 101\n' > /usr/sbin/policy-rc.d && chmod +x /usr/sbin/policy-rc.d \
+    && apt-get update && apt-get install -y --no-install-recommends git ca-certificates openssh-client nginx supervisor jq curl tini \
+    && curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' https://radicle.dev/apt/radicle-archive-keyring.deb -o /tmp/radicle-archive-keyring.deb \
+    && chmod a+r /tmp/radicle-archive-keyring.deb \
+    && apt-get install -y --no-install-recommends /tmp/radicle-archive-keyring.deb \
+    && test -s /usr/share/radicle/radicle-archive-keyring.asc \
+    && printf '%s\n' 'deb [signed-by=/usr/share/radicle/radicle-archive-keyring.asc] https://radicle.dev/apt release main' > /etc/apt/sources.list.d/radicle.list \
+    && apt-get -o APT::Update::Error-Mode=any update \
+    && apt-cache policy radicle radicle-httpd \
+    && apt-get install -y --no-install-recommends "radicle=${RADICLE_VERSION}" "radicle-httpd=${HTTPD_VERSION}" \
+    && command -v rad && command -v radicle-node && command -v git-remote-rad && command -v radicle-httpd \
+    && dpkg-query -W radicle radicle-httpd \
+    && rm -f /tmp/radicle-archive-keyring.deb /usr/sbin/policy-rc.d \
+    && rm -rf /var/lib/apt/lists/* \
+    && groupadd -g 1000 radicle-runtime && useradd -u 1000 -g 1000 -m -d /home/radicle radicle-runtime \
+    && mkdir -p /data /run/radicle && chown 1000:1000 /data /run/radicle
 COPY --from=explorer /src/explorer/build/ /opt/explorer/
 COPY --from=explorer /src/explorer/config/default.json /opt/explorer-default.json
 COPY --from=explorer /explorer-revision /opt/explorer-revision
