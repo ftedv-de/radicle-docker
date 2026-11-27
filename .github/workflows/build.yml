@@ -18,8 +18,12 @@ jobs:
       - name: Smoke test
         run: |
           docker run -d --name radicle-test -p 127.0.0.1:8080:8080 -e RAD_WEB_HOST=localhost radicle-test
-          trap 'docker logs radicle-test; docker rm -f radicle-test' EXIT
+          trap 'docker logs radicle-test; docker rm -fv radicle-test' EXIT
           for i in $(seq 1 60); do
+            if [ "$(docker inspect -f '{{.State.Running}}' radicle-test)" != true ]; then
+              docker inspect -f '{{json .State}}' radicle-test
+              exit 1
+            fi
             if docker exec radicle-test rad node status && curl -fsS http://localhost:8080/api/v1 && curl -fsS http://localhost:8080/config.json && curl -fsS http://localhost:8080/ >/dev/null; then exit 0; fi
             sleep 2
           done

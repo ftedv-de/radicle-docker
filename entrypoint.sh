@@ -6,10 +6,17 @@ case "$RAD_SEEDING_POLICY" in allow|block) ;; *) exit 1;; esac
 case "$RAD_SEEDING_SCOPE" in all|followed) ;; *) exit 1;; esac
 for flag in "$ENABLE_HTTPD" "$ENABLE_EXPLORER"; do case "$flag" in true|false) ;; *) exit 1;; esac; done
 if [ "$ENABLE_EXPLORER" = true ] && [ "$ENABLE_HTTPD" != true ]; then echo 'Explorer requires HTTPd' >&2; exit 1; fi
-if ! rad self --nid >/dev/null 2>&1; then
-  if [ -e "$RAD_HOME/keys" ] || [ -e "$RAD_HOME/config.json" ]; then echo 'Existing incomplete profile; refusing to replace identity' >&2; exit 1; fi
-  printf '%s\n' "${RAD_PASSPHRASE:-}" | rad auth --alias "$RAD_ALIAS" --stdin
+# Inspect key material before invoking rad: profile discovery can create empty directories.
+if [ -f "$RAD_HOME/keys/radicle.pub" ]; then
+  echo 'Using existing Radicle identity'
+elif [ -n "$(find "$RAD_HOME/keys" -mindepth 1 -maxdepth 1 -print -quit 2>/dev/null || true)" ] || [ -n "$(find "$RAD_HOME/storage" -mindepth 1 -maxdepth 1 -print -quit 2>/dev/null || true)" ]; then
+  echo 'Existing key or repository data without public identity; refusing to replace identity' >&2
+  exit 1
+else
+  echo 'Initializing Radicle identity'
+  printf '%s' "${RAD_PASSPHRASE:-}" | rad auth --alias "$RAD_ALIAS" --stdin
 fi
+rad self --nid
 jq --arg alias "$RAD_ALIAS" --arg policy "$RAD_SEEDING_POLICY" --arg scope "$RAD_SEEDING_SCOPE" --arg external "${RAD_EXTERNAL_ADDRESS:-}" '.node.alias=$alias | .node.listen=["0.0.0.0:8776"] | .node.seedingPolicy={default:$policy,scope:$scope} | .node.externalAddresses=(if $external=="" then [] else [$external] end)' "$RAD_HOME/config.json" > "$RAD_HOME/config.json.tmp"
 mv "$RAD_HOME/config.json.tmp" "$RAD_HOME/config.json"
 # Optional runtime Explorer config; browser-visible only, never put secrets here.
