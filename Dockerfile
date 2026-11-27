@@ -7,8 +7,6 @@ RUN npm ci -w explorer
 RUN VITE_RUNTIME_CONFIG=true npm run build -w explorer
 
 FROM debian:trixie-slim
-ARG RADICLE_VERSION=1.10.3-1
-ARG HTTPD_VERSION=0.31.0-1
 ENV DEBIAN_FRONTEND=noninteractive
 # Prevent package post-install scripts from starting services during the build.
 RUN printf '#!/bin/sh\nexit 101\n' > /usr/sbin/policy-rc.d && chmod +x /usr/sbin/policy-rc.d \
@@ -20,7 +18,7 @@ RUN printf '#!/bin/sh\nexit 101\n' > /usr/sbin/policy-rc.d && chmod +x /usr/sbin
     && printf '%s\n' 'deb [signed-by=/usr/share/radicle/radicle-archive-keyring.asc] https://radicle.dev/apt release main' > /etc/apt/sources.list.d/radicle.list \
     && apt-get -o APT::Update::Error-Mode=any update \
     && apt-cache policy radicle radicle-httpd \
-    && apt-get install -y --no-install-recommends "radicle=${RADICLE_VERSION}" "radicle-httpd=${HTTPD_VERSION}" \
+    && apt-get install -y --no-install-recommends radicle radicle-httpd \
     && command -v rad && command -v radicle-node && command -v git-remote-rad && command -v radicle-httpd \
     && dpkg-query -W radicle radicle-httpd \
     && rm -f /tmp/radicle-archive-keyring.deb /usr/sbin/policy-rc.d \
